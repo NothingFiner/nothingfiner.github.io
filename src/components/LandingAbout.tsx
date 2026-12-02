@@ -211,9 +211,8 @@ export function LandingAbout() {
   // and fade at 1 and both machines render static
   useEffect(() => {
     let raf = 0;
-    // the layer's own last written drift — the feedback's reference
-    // frame (each scroll frame lands the box on the layer's read
-    // relative to this, so the ride's lag self-corrects per frame)
+    // the layer's own last written drift — the reference frame that
+    // separates the box's rendered top from its layout's natural top
     let layerDrift = 0;
     const onScroll = () => {
       cancelAnimationFrame(raf);
@@ -232,43 +231,52 @@ export function LandingAbout() {
         // the section's bottom clears the viewport's top — the whole
         // transit the headline and the plate ride through. The desktop
         // keeps the gentle 0.1 lag (a swim beside the head). The mobile
-        // marks ride a SEPARATE LAYER instead.
-        // The SEPARATE LAYER (Eliot 11-24 round 3c: think of the
-        // animation as its own layer, not a band-anchored once-in): the
-        // marks' screen position is a pure function of the scroll —
-        // they peek at the fold as the portrait's tail leaves, then
-        // climb at a quarter of the content's speed, a slow layer's
-        // read that constantly sinks behind the text and the plate
-        // through the WHOLE transit, and is still on screen when the
-        // next section's sliver arrives (the fade var dissolves them
-        // only there — the fold crossing the section's end is p ≈ 0.6;
-        // the ramp reads 1 → 0 by p 0.83). The feedback lands the box
-        // on the layer's read every frame (the flow's live exit lift
-        // stripped and re-added, so the marks hold against the leave's
-        // ride), reverses on the way back always, and floors at 0 so
-        // the layer never lifts above its own content slot into the
-        // portrait's region
+        // marks are a CONSTANT BACKDROP instead (the user's round-10
+        // read: the marks were sinking behind the panel within ~250px
+        // of their peek — never seen beside the text): they slot-lock
+        // to the band's own flow, no drift and no dissolve, riding
+        // behind the statement's text and out of the fold at the
+        // section's end. Reduced-motion resets both vars above.
         const rect = host.getBoundingClientRect();
         const p = Math.min(1, Math.max(0, (vh - rect.top) / (vh + rect.height)));
         const swing = narrow ? 0.3 : 0.1;
         let drift = (p - 0.5) * vh * swing;
+        let fade = 1 - Math.min(1, Math.max(0, (p - 0.63) / 0.2));
         if (narrow) {
+          // THE HOLD (round-10 spec): the marks peek alone (the
+          // statement's gate holds it hidden), ride the content up to
+          // the freeze line, then HOLD that screen spot while the
+          // statement pops over them and the panel card rides past —
+          // behind the elements the whole transit — until the arriving
+          // section covers them (the end), where the freeze releases
+          // and they ride out with the flow. (The old travel target
+          // sank the marks at 0.75px per scroll px — behind the panel
+          // ~250px after the peek, never seen beside the text.)
           const box = burstRef.current?.shadowRoot?.querySelector('[part="box"]');
-          const sy = window.scrollY;
           if (box) {
-            const rideVal = Math.max(0, vh - rect.bottom) * 0.5;
-            const boxTop = box.getBoundingClientRect().top;
-            // the box's content-space top: the layer's own last drift
-            // stripped off the measure and the applied ride added back
-            // (the ride's one-frame lag self-corrects next scroll)
-            const o = boxTop - layerDrift + rideVal + sy;
-            const travel = Math.max(0, sy - (o - vh));
-            const target = vh - 0.25 * travel;
-            layerDrift = Math.max(0, layerDrift + (target - boxTop));
+            if (rect.bottom >= 0) {
+              // the freeze: the marks' screen top never rises above
+              // the hold line (0.24vh, mid-upper fold) — above it, the
+              // arriving content passes over them; below it, they
+              // still ride their own slot up
+              const natural =
+                box.getBoundingClientRect().top - layerDrift;
+              layerDrift = Math.max(
+                0,
+                Math.max(vh * 0.24, natural) - natural,
+              );
+            } else {
+              // the end: the section has fully left (its ride carried
+              // the text and the panel past) and the projects' dark cap
+              // covers the marks' hold spot — the freeze releases and
+              // the marks ride out UNDER the cap (the last
+              // disappearance, invisible)
+              layerDrift = 0;
+            }
           }
           drift = layerDrift;
+          fade = 1;
         }
-        const fade = 1 - Math.min(1, Math.max(0, (p - 0.63) / 0.2));
         host.style.setProperty('--ab-drift', String(Math.round(drift)));
         host.style.setProperty('--ab-fade', String(Math.round(fade * 100) / 100));
       });
@@ -889,14 +897,15 @@ export function LandingAbout() {
           }
           .landing-about__widget::part(box) {
             position: absolute;
-            /* the anchor lives BELOW the statement (Eliot 11-24's
-               round-3 note: the art must be readable BEFORE the text):
-               the box's top rides one line above the band's bottom
-               edge — the marks unfold through the band2→plate gap's
-               open air instead of hiding behind the text's own block,
-               and the frame reaches ~full visibility right as the
-               statement's mid-line gate fires */
-            top: calc(100% - 48px);
+            /* the anchor is UP BEHIND the statement (the user's round-10
+               read: the marks must be visible alone FIRST — the
+               statement's gate holds it hidden while the marks already
+               run — then the text pops OVER them and they ride behind
+               it the whole way out): the marks' body sits inside the
+               band's own block, peeking between the text's lines, and
+               the box's bottom edge keeps the 48px breathing gap above
+               the band's bottom edge */
+            top: calc(100% - 48px - var(--ab-widget-seat));
             left: 0;
             right: 0;
             margin-inline: auto;
