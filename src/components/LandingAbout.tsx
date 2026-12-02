@@ -86,31 +86,19 @@ const PORTRAIT_DWELLS = [
   9, 2, 9, 1, 1, 0.3, 9, 2, 9, 1, 1, 0.3, 3,
 ];
 
-/* the burst's frame content (multi-line ASCII, real newlines): the scene
-   reads at every viewport now — 7 lines × the full duel (the outlined rock
-   upper-center, the thick two-row laser, the ship's nose + hull lower-
-   center), 9 story beats: approach → aim → charge → fire → impact → blast
-   → expand → drift → afterglow. The old take (5 near-empty lines, 1-3
-   glyphs each, uniform 0.9s strobe) was the 'barely looking at anything'
-   read at tall viewports: the layer rides one screen quarter, so the art
-   has to carry its own weight at that size. */
+/* the burst's frame content (multi-line ASCII, real newlines): what the
+   shell/burst cycle shows — data, not machinery */
 const FRAMES = [
-  " o\n        \n        \n        \n      ^\n     /-\\\n    (___)",
-  "   .o.\n        \n        \n        \n      ^\n     /-\\\n    (___)",
-  "   _o_\n  (   )\n        \n      *\n      ^\n     /-\\\n    (___)",
-  "   _o_\n  (___)\n      |||\n      |||\n      ^\n     /-\\\n    (___)",
-  "   _*_\n  (*o*)\n      |||\n      |||\n      ^\n     /-\\\n    (___)",
-  "  * o *\n  \\_|_/\n   .  .  \n        \n      ^\n     /-\\\n    (___)",
-  " * - o - *\n  \\  |  /\n   `   `  \n        \n      ^\n     /-\\\n    (___)",
-  ".  *  .  *\n   ~ o ~   \n  `     `  \n        \n      ^\n     /-\\\n    (___)",
-  "  . *   *\n    . o .  \n          \n     `    \n      ^\n     /-\\\n    (___)"
+  " o\n\n   \n    ^  ",
+  "  o\n\n   |\n   ^   ",
+  "   o\n   |\n   |\n   ^   ",
+  "   *\n   |\n\n  ^    ",
+  "   \n   \n\n ^     ",
+  " \n  ·:·\n   \n\n  ^    ",
+  "   \n ·:˙:·\n   ˙\n\n   ^   ",
+  "   \n ·:˙:·\n   ˙\n\n    ^  ",
+  " . · .\n˙·   ·˙ \n   ˙\n\n     ^"
 ];
-
-/* the burst's story pacing (the dwells voice the portrait rides): step
-   counts per frame — the beats hold (approach 6, aim 4, fire/impact blink
-   3/2/2, blast rings 3/3/3, the afterglow lingers 10 + its closing
-   stretch) so the loop reads as a ~3.8s duel, not a strobe */
-const BURST_DWELLS = [6, 4, 3, 2, 2, 3, 3, 3, 10];
 
 /* the plate's print waits on nothing: the timeline ladder it used to
    follow retired (11-04) — the plate now rises straight off its band's
@@ -264,59 +252,23 @@ export function LandingAbout() {
         const p = Math.min(1, Math.max(0, (vh - rect.top) / (vh + rect.height)));
         const swing = narrow ? 0.3 : 0.1;
         let drift = (p - 0.5) * vh * swing;
-        let fade = 1 - Math.min(1, Math.max(0, (p - 0.63) / 0.2));
         if (narrow) {
           const box = burstRef.current?.shadowRoot?.querySelector('[part="box"]');
           const sy = window.scrollY;
           if (box) {
             const rideVal = Math.max(0, vh - rect.bottom) * 0.5;
-            const boxR = box.getBoundingClientRect();
-            const boxTop = boxR.top;
+            const boxTop = box.getBoundingClientRect().top;
             // the box's content-space top: the layer's own last drift
             // stripped off the measure and the applied ride added back
             // (the ride's one-frame lag self-corrects next scroll)
             const o = boxTop - layerDrift + rideVal + sy;
-            // the layered read, held: the marks ride the content's own
-            // rise until the duel is FULLY on screen (the box's top at
-            // its read line), then decelerate to a quarter of the
-            // content's pace — a slow climb that lingers through the
-            // statement's departure and sets behind the plate before
-            // the next section's sliver dissolves them. (The former
-            // travel target started the quarter-speed sink during the
-            // arrival itself — a 582px art then needed 4× its own
-            // height to read; the plate swallowed it mid-rise on the
-            // tall viewports.)
-            const readLine = vh - boxR.height;
-            const syRead = o - rideVal - readLine;
-            const target = readLine - 0.25 * Math.max(0, sy - syRead);
+            const travel = Math.max(0, sy - (o - vh));
+            const target = vh - 0.25 * travel;
             layerDrift = Math.max(0, layerDrift + (target - boxTop));
-            // the dissolve fires only when BOTH the about's own exit is
-            // underway (its bottom above ~10% of the fold) and the duel
-            // has actually arrived (its box top at/past its read line)
-            // — the later of the two wins, so opacity can never
-            // strangle the show: the wide p-gate dissolved on the
-            // section's progress fraction alone, and on tall screens
-            // that fired ~500px before the duel reached its seat (the
-            // art's whole visible life ran under a collapsing opacity).
-            const gateExit =
-              1 -
-              Math.min(
-                1,
-                Math.max(0, (vh * 0.6 - rect.bottom) / (vh * 0.5)),
-              );
-            const gateArrive =
-              1 -
-              Math.min(
-                1,
-                Math.max(
-                  0,
-                  (boxTop - (vh - boxR.height)) / (vh * 0.5),
-                ),
-              );
-            fade = Math.max(gateExit, gateArrive);
           }
           drift = layerDrift;
         }
+        const fade = 1 - Math.min(1, Math.max(0, (p - 0.63) / 0.2));
         host.style.setProperty('--ab-drift', String(Math.round(drift)));
         host.style.setProperty('--ab-fade', String(Math.round(fade * 100) / 100));
       });
@@ -371,12 +323,9 @@ export function LandingAbout() {
     const zone = band2Ref.current;
     const burstEl = burstRef.current;
     if (!zone || !burstEl) return;
-    const burst = burstEl as unknown as { frames: string[]; dwells: number[] | undefined };
+    const burst = burstEl as unknown as { frames: string[] };
     const io = new IntersectionObserver((entries) => {
       if (!entries.some((e) => e.isIntersecting)) return;
-      // the weights land before the frames so the cycle starts with the
-      // weighted keyframes in place (the portraits' pattern)
-      burst.dwells = BURST_DWELLS;
       if (burst.frames.length === 0) burst.frames = FRAMES;
       io.disconnect();
     });
@@ -535,7 +484,7 @@ export function LandingAbout() {
              paint — the frames' tallest run is 5 lines at the
              library's 1.3 line-height, off the burst's own type (the
              4px border-pair slack retired with the raw frame) */
-          --ab-widget-seat: calc(9.1 * var(--ab-burst-type));
+          --ab-widget-seat: calc(6.5 * var(--ab-burst-type));
           /* C7's separations retired with the timeline (11-04): the
              plate owns the band's one leg directly */
           --ab-b3-gap-plate: 10vh;
@@ -571,7 +520,6 @@ export function LandingAbout() {
            leads with the section's F5 spacer instead */
         .landing-about__band { grid-column: 1 / -1; }
         .landing-about__band2, .landing-about__band3 { margin-top: var(--ab-band-gap); }
-        .landing-about__band3 { margin-top: var(--ab-band3-gap, var(--ab-band-gap)); }
 
         /* ── reveal ─────────────────────────────────────────────── */
         /* the rise + flash key off each band's own landing-about__band--on flag
@@ -763,15 +711,10 @@ export function LandingAbout() {
             4px 4px 0 rgba(13, 2, 33, 0.48);
         }
         .landing-about__widget::part(box) {
-          /* the reserved seat: --ab-widget-seat = the frames' 7-line
-             run at the library's 1.3 line-height (7 × 1.3 = the 9.1
-             seat; the boxes hold before, during and after the type) */
+          /* the reserved seat: --ab-widget-seat = the frames' tallest
+             5-line run at the library's 1.3 line-height (the boxes
+             hold before, during and after the type) */
           height: var(--ab-widget-seat);
-          /* the box reads at the FRAMES' true width: the shrink-to-fit
-             default collapsed to the first frame's 2-char line (269px
-             on a 778 viewport) — the wider beats wrapped mid-glyph and
-             the duel printed as scrambled rows */
-          width: max-content;
           /* both machines' parallax swim rides the section's
              --ab-drift var (the driver writes it per scroll frame) */
           transform: translateY(calc(var(--ab-drift, 0) * 1px));
@@ -872,22 +815,13 @@ export function LandingAbout() {
                mobile landing's between-section space steps down 50%) */
             --ab-band1-mid: calc((100vw - 8px) / 54 * 49);
             /* the bursts' layer type: the seat + the print ride one
-               token (44 was a dot-scale at tall viewports — the layer's
-               screen share collapsed to a bottom-quarter sliver; 64 =
-               the desktop's figure read, the duel legible) */
-            --ab-burst-type: 64px;
+               token (the desktop's 64 read a figure, 44 reads a layer) */
+            --ab-burst-type: 44px;
             /* the two gaps above and below the headline band ARE the
                layer's viewing window (Eliot 11-24: the parallax cycle
                needs exposed air to read) — the other section gaps stay
                at the halved mobile retune */
             --ab-band-gap: 8vh;
-            /* the window below the band is the seat's OWN air: the
-               marks anchor to the band's bottom edge and sink into it,
-               so the gap must hold the FULL duel plus drift headroom —
-               at the old 8vh the window was ~180px and a 582px seat ran
-               ~400px behind the plate body and under the arriving
-               section (invisible at full opacity) */
-            --ab-band3-gap: calc(var(--ab-widget-seat) + 9vh);
             --ab-b3-gap-plate: 10vh;
             --ab-bottom-gap: 5vh;
             padding-top: calc(25vh - (var(--ab-band1-mid) + 2 * var(--ab-marquee-h)) / 4);
