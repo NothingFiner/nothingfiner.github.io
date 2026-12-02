@@ -231,51 +231,66 @@ export function LandingAbout() {
         // the section's bottom clears the viewport's top — the whole
         // transit the headline and the plate ride through. The desktop
         // keeps the gentle 0.1 lag (a swim beside the head). The mobile
-        // marks are a CONSTANT BACKDROP instead (the user's round-10
-        // read: the marks were sinking behind the panel within ~250px
-        // of their peek — never seen beside the text): they slot-lock
-        // to the band's own flow, no drift and no dissolve, riding
-        // behind the statement's text and out of the fold at the
-        // section's end. Reduced-motion resets both vars above.
+        // marks are the SLOW TRACK now (the user's round-11 read: they
+        // start spaced below the marquee, fade in a beat after the user
+        // reaches the section, then glide along with the screen at a
+        // fraction of scroll speed — visible the whole transit, hidden
+        // only where the panel passes over). Reduced-motion resets both
+        // vars above.
         const rect = host.getBoundingClientRect();
         const p = Math.min(1, Math.max(0, (vh - rect.top) / (vh + rect.height)));
         const swing = narrow ? 0.3 : 0.1;
         let drift = (p - 0.5) * vh * swing;
         let fade = 1 - Math.min(1, Math.max(0, (p - 0.63) / 0.2));
         if (narrow) {
-          // THE HOLD (round-10 spec): the marks peek alone (the
-          // statement's gate holds it hidden), ride the content up to
-          // the freeze line, then HOLD that screen spot while the
-          // statement pops over them and the panel card rides past —
-          // behind the elements the whole transit — until the arriving
-          // section covers them (the end), where the freeze releases
-          // and they ride out with the flow. (The old travel target
-          // sank the marks at 0.75px per scroll px — behind the panel
-          // ~250px after the peek, never seen beside the text.)
+          // THE SLOW TRACK (round-11 spec): the marks start spaced
+          // below the marquee, fade in as their own slot rides into
+          // view (a beat after the user reaches the section — the
+          // statement's gate holds it hidden meanwhile), and once fully
+          // above the fold they keep GLIDING at a quarter of scroll
+          // speed instead of locking: they move slowly along with the
+          // screen and outlive the content's own 1x ride past them.
+          // Only two things ever hide the marks: the panel passing
+          // over (they sit under the bands' content by construction)
+          // and the projects' dark cap at the very end.
+          fade = 1;
           const box = burstRef.current?.shadowRoot?.querySelector('[part="box"]');
           if (box) {
             if (rect.bottom >= 0) {
-              // the freeze: the marks' screen top never rises above
-              // the hold line (0.24vh, mid-upper fold) — above it, the
-              // arriving content passes over them; below it, they
-              // still ride their own slot up
+              // natural: the box's layout top in screen space (the
+              // rendered top minus this layer's own accumulated ride)
               const natural =
                 box.getBoundingClientRect().top - layerDrift;
-              layerDrift = Math.max(
+              const boxH = box.getBoundingClientRect().height || 1;
+              // the read line: the marks' bottom edge at the fold — the
+              // moment the whole burst is above the fold. From that
+              // scroll on, the track target retreats at 0.25x of the
+              // further scroll, so the marks rise gently with the
+              // screen instead of flying off with the content
+              const naturalDoc = window.scrollY + natural;
+              const readLine = vh - boxH;
+              const passed = Math.max(
                 0,
-                Math.max(vh * 0.24, natural) - natural,
+                window.scrollY - (naturalDoc - readLine),
               );
+              const target = readLine - 0.25 * passed;
+              layerDrift = Math.max(0, target - natural);
+              // the staged entrance: no ink until the marks' slot
+              // crosses the fold, then the fade runs across their own
+              // height of riding — full ink exactly as they meet the
+              // read line and the slow track takes over
+              const rendered = natural + layerDrift;
+              fade = Math.min(1, Math.max(0, (vh - rendered) / boxH));
             } else {
               // the end: the section has fully left (its ride carried
               // the text and the panel past) and the projects' dark cap
-              // covers the marks' hold spot — the freeze releases and
-              // the marks ride out UNDER the cap (the last
-              // disappearance, invisible)
+              // covers the whole screen — the track releases and the
+              // marks ride out UNDER the cap (the last disappearance,
+              // invisible)
               layerDrift = 0;
             }
           }
           drift = layerDrift;
-          fade = 1;
         }
         host.style.setProperty('--ab-drift', String(Math.round(drift)));
         host.style.setProperty('--ab-fade', String(Math.round(fade * 100) / 100));
@@ -897,15 +912,14 @@ export function LandingAbout() {
           }
           .landing-about__widget::part(box) {
             position: absolute;
-            /* the anchor is UP BEHIND the statement (the user's round-10
-               read: the marks must be visible alone FIRST — the
-               statement's gate holds it hidden while the marks already
-               run — then the text pops OVER them and they ride behind
-               it the whole way out): the marks' body sits inside the
-               band's own block, peeking between the text's lines, and
-               the box's bottom edge keeps the 48px breathing gap above
-               the band's bottom edge */
-            top: calc(100% - 48px - var(--ab-widget-seat));
+            /* round-11: the marks START spaced BELOW the marquee run —
+               the ticker band and the statement scroll on above them,
+               and the marks' top edge sits in the band's own open air
+               holding the 48px breathing gap off the band's bottom
+               edge: the first paint is clear of the statement's block
+               (never tucked up under it), the body spilling into the
+               plate-gap air below where the slow track catches it */
+            top: calc(100% - 48px);
             left: 0;
             right: 0;
             margin-inline: auto;
