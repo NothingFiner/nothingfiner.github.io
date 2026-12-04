@@ -244,12 +244,16 @@ export function LandingAbout() {
         let fade = 1 - Math.min(1, Math.max(0, (p - 0.63) / 0.2));
         if (narrow) {
           // THE SLOW TRACK (round-11 spec): the marks start spaced
-          // below the marquee, fade in as their own slot rides into
-          // view (a beat after the user reaches the section — the
-          // statement's gate holds it hidden meanwhile), and once fully
-          // above the fold they keep GLIDING at a quarter of scroll
-          // speed instead of locking: they move slowly along with the
-          // screen and outlive the content's own 1x ride past them.
+          // below the marquee, their ink arrives ON A LEAD (the fade
+          // starts and completes below the fold, so the frames' first
+          // glyphs — the sparse art rides ~a third down the box —
+          // cross it at full ink: the animation is readable the
+          // moment it can be seen, a beat after the user reaches the
+          // section; the statement's gate holds it hidden meanwhile),
+          // and once fully above the fold they keep GLIDING at a
+          // quarter of scroll speed instead of locking: they move
+          // slowly along with the screen and outlive the content's
+          // own 1x ride past them.
           // Only two things ever hide the marks: the panel passing
           // over (they sit under the bands' content by construction)
           // and the projects' dark cap at the very end.
@@ -275,12 +279,20 @@ export function LandingAbout() {
               );
               const target = readLine - 0.25 * passed;
               layerDrift = Math.max(0, target - natural);
-              // the staged entrance: no ink until the marks' slot
-              // crosses the fold, then the fade runs across their own
-              // height of riding — full ink exactly as they meet the
-              // read line and the slow track takes over
+              // the staged entrance: the fade LEADS the box in — the
+              // ramp starts and completes below the fold's edge, so
+              // the frames' first glyphs (the art's marks ride ~a
+              // third down the box) cross the fold at full ink: the
+              // marks are readable the moment they can be seen
               const rendered = natural + layerDrift;
-              fade = Math.min(1, Math.max(0, (vh - rendered) / boxH));
+              const lead = boxH * 0.32;
+              fade = Math.min(
+                1,
+                Math.max(
+                  0,
+                  (vh + lead - rendered) / (boxH * 0.6),
+                ),
+              );
             } else {
               // the end: the section has fully left (its ride carried
               // the text and the panel past) and the projects' dark cap
